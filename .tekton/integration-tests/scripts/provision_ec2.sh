@@ -265,7 +265,14 @@ reuse_or_allocate_host() {
     break
   done
   echo "No reusable ${INSTANCE_TYPE} host with an idle or absent VM; allocating a new one." >&2
-  host_id="$(allocate_host_with_az_fallback)"
+  # A failing command substitution in an assignment does not trip set -e.
+  if ! host_id="$(allocate_host_with_az_fallback)"; then
+    return 1
+  fi
+  if [[ -z "$host_id" ]]; then
+    echo "ERROR: host allocation returned an empty id" >&2
+    return 1
+  fi
   printf 'allocated\t%s\n' "$host_id"
 }
 
@@ -319,7 +326,15 @@ MAC_EXCLUDE=""
 if [[ "$IS_MAC" == true ]]; then
   echo "VM type is mac (${TARGET_OS:-}/${INSTANCE_TYPE}); looking for a host with no running Mac VM..."
   for ((MAC_ATTEMPT = 1; MAC_ATTEMPT <= 5; MAC_ATTEMPT++)); do
-    IFS=$'\t' read -r HOST_ORIGIN HOST_ID <<< "$(EXCLUDED_HOST_IDS="$MAC_EXCLUDE" reuse_or_allocate_host)"
+    if ! selection="$(EXCLUDED_HOST_IDS="$MAC_EXCLUDE" reuse_or_allocate_host)"; then
+      echo "ERROR: no Mac dedicated host available" >&2
+      exit 1
+    fi
+    IFS=$'\t' read -r HOST_ORIGIN HOST_ID <<< "$selection"
+    if [[ -z "$HOST_ID" ]]; then
+      echo "ERROR: Mac host id is empty" >&2
+      exit 1
+    fi
     # Persist before run-instances so cleanup can see the host if launch fails.
     echo -n "$HOST_ID" > "$RESULT_DIR/host-id"
     ARGS=(

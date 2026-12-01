@@ -7,16 +7,9 @@ IMAGE="${1:?FBC image ref required}"
 OUT="${2:?output related-images.json path required}"
 
 TOOL_DIR="${TOOL_DIR:-/tmp/mta-cli-e2e-tools}"
-mkdir -p "$TOOL_DIR"
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+"$SCRIPT_DIR/install_oras.sh"
 export PATH="${TOOL_DIR}:${PATH}"
-
-if ! command -v oras >/dev/null 2>&1; then
-  echo "Installing oras into ${TOOL_DIR}..." >&2
-  ORAS_VERSION="1.2.0"
-  curl -fsSL "https://github.com/oras-project/oras/releases/download/v${ORAS_VERSION}/oras_${ORAS_VERSION}_linux_amd64.tar.gz" \
-    | tar -xz -C "$TOOL_DIR" oras
-  chmod +x "${TOOL_DIR}/oras"
-fi
 if ! command -v python3 >/dev/null 2>&1; then
   echo "python3 required" >&2
   exit 1
