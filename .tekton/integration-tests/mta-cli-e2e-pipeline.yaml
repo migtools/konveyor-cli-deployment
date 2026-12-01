@@ -17,6 +17,9 @@
 #       (keys: git_username, git_password) — optional mount; needed for private-repo tests
 #   - slack-webhook-cli: CLI Slack Workflow trigger URL (key: url)
 #       used by finally/slack-notification (not the UI E2E slack-webhook)
+#   - rootcoz-credentials: optional RootCoz bot credentials. Each OS lane
+#       submits its junit.xml (no AI) when both keys are present.
+#       keys: url (RootCoz server), api_key (mta-bot Bearer token)
 #
 # No MISC_DOWNSTREAM_URL param for v1 (stage/GA artifacts are pre-published).
 #
