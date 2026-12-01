@@ -29,7 +29,23 @@ if grep -qE 'INSTANCE_ID="\$\(aws[^"]*\)"echo' "$SCRIPTS/provision_ec2.sh"; then
   echo "provision_ec2.sh: INSTANCE_ID assignment must be on its own line" >&2
   exit 1
 fi
-grep -qE '^INSTANCE_ID="\$\(aws "\$\{ARGS\[@\]\}"\)"$' "$SCRIPTS/provision_ec2.sh"
+grep -qE 'INSTANCE_ID="\$\(aws "\$\{ARGS\[@\]\}"\)"$' "$SCRIPTS/provision_ec2.sh"
+grep -q 'leaving its Mac VM in place' "$SCRIPTS/provision_ec2.sh"
+grep -q 'instances_are_idle' "$SCRIPTS/provision_ec2.sh"
+grep -q 'allocate-hosts' "$SCRIPTS/provision_ec2.sh"
+grep -q 'describe-hosts' "$SCRIPTS/provision_ec2.sh"
+grep -q 'select_mac_host.py' "$SCRIPTS/provision_ec2.sh"
+grep -q 'Reusing dedicated host' "$SCRIPTS/provision_ec2.sh"
+grep -q 'HostId=' "$SCRIPTS/provision_ec2.sh"
+grep -q 'wait_for_mac_instance_running' "$SCRIPTS/provision_ec2.sh"
+grep -q 'wait_for_mac_instance_status' "$SCRIPTS/provision_ec2.sh"
+if grep -q 'release-hosts' "$SCRIPTS/cleanup_ec2.sh"; then
+  echo "cleanup_ec2.sh must keep Mac hosts allocated for reuse" >&2
+  exit 1
+fi
+grep -q 'allocated for reuse' "$SCRIPTS/cleanup_ec2.sh"
+grep -q 'host-id' "$SCRIPTS/run_os_e2e.sh"
+python3 -m py_compile "$SCRIPTS/select_mac_host.py"
 bash -n "$SCRIPTS/wait_for_ssh.sh"
 bash -n "$SCRIPTS/cleanup_ec2.sh"
 bash -n "$SCRIPTS/extract_version_from_image.sh"

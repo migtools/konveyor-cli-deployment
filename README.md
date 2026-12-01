@@ -260,8 +260,16 @@ oc patch integrationtestscenario ITS_NAME -n art-mta-tenant --type merge -p '{
 }'
 ```
 
-Note: `mac2-m1ultra.metal` still needs a dedicated host; the Darwin lane may fail until
-host allocation is added. Linux/Windows should provision with the params above.
+Darwin (`mac2-m1ultra.metal`) reuses an available dedicated host of that
+instance type when its Mac VM is absent or stopped, and launches a new VM
+there. A pending or running VM is left in place so parallel pipelines do not
+replace each other. A new host is allocated only when every existing host has
+a live VM. With `SUBNET_ID` set, only that subnet's AZ is considered. Otherwise
+the search starts at `us-east-1b`, then any other AZ that offers the instance
+type. A successful lane terminates the instance and leaves the host allocated
+for the next run. A failed lane keeps its running instance for
+`FAILURE_TTL_HOURS`, which also keeps that host busy until the instance stops.
+Linux and Windows do not use a dedicated host.
 
 ### Optional platform params (CLI binary arch)
 

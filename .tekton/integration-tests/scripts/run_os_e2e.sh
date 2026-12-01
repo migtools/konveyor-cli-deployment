@@ -25,6 +25,9 @@ cleanup() {
   if [[ -z "${INSTANCE_ID}" && -s "$RESULT_DIR/ec2/instance-id" ]]; then
     INSTANCE_ID="$(cat "$RESULT_DIR/ec2/instance-id")"
   fi
+  if [[ -z "${HOST_ID:-}" && -s "$RESULT_DIR/ec2/host-id" ]]; then
+    HOST_ID="$(cat "$RESULT_DIR/ec2/host-id")"
+  fi
   if [[ -z "${PUBLIC_IP}" && -s "$RESULT_DIR/ec2/public-ip" ]]; then
     PUBLIC_IP="$(cat "$RESULT_DIR/ec2/public-ip")"
   fi
@@ -37,8 +40,8 @@ cleanup() {
       "$RESULT_DIR/reports/" \
       || echo "warn: report scp failed" >&2
   fi
-  if [[ -n "${INSTANCE_ID}" ]]; then
-    OUTCOME="$OUTCOME" INSTANCE_ID="$INSTANCE_ID" AWS_REGION="$AWS_REGION" \
+  if [[ -n "${INSTANCE_ID}" || -n "${HOST_ID:-}" ]]; then
+    OUTCOME="$OUTCOME" INSTANCE_ID="${INSTANCE_ID}" HOST_ID="${HOST_ID:-}" AWS_REGION="$AWS_REGION" \
       FAILURE_TTL_HOURS="$FAILURE_TTL_HOURS" PIPELINE_RUN_NAME="${PIPELINE_RUN_NAME:-unknown}" \
       "$SCRIPT_DIR/cleanup_ec2.sh" || true
   fi
@@ -50,7 +53,7 @@ mkdir -p "$RESULT_DIR/reports" "$RESULT_DIR/ec2"
 echo "Calling provision_ec2.sh for TARGET_OS=${TARGET_OS}..."
 RESULT_DIR="$RESULT_DIR/ec2" AWS_REGION="$AWS_REGION" AMI_ID="$AMI_ID" INSTANCE_TYPE="$INSTANCE_TYPE" \
   KEY_NAME="$KEY_NAME" SECURITY_GROUP_ID="${SECURITY_GROUP_ID:-}" SUBNET_ID="${SUBNET_ID:-}" \
-  PIPELINE_RUN_NAME="${PIPELINE_RUN_NAME:-unknown}" \
+  TARGET_OS="$TARGET_OS" PIPELINE_RUN_NAME="${PIPELINE_RUN_NAME:-unknown}" \
   "$SCRIPT_DIR/provision_ec2.sh"
 INSTANCE_ID="$(cat "$RESULT_DIR/ec2/instance-id")"
 PUBLIC_IP="$(cat "$RESULT_DIR/ec2/public-ip")"
