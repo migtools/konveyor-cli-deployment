@@ -48,18 +48,11 @@ fi
 
 # ubi9/python images run as non-root; never write to /usr/local/bin.
 TOOL_DIR="${TOOL_DIR:-/tmp/mta-cli-e2e-tools}"
-mkdir -p "$TOOL_DIR"
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 export PATH="${TOOL_DIR}:${PATH}"
 
 ensure_oras() {
-  if command -v oras >/dev/null 2>&1; then
-    return 0
-  fi
-  echo "Installing oras into ${TOOL_DIR}..." >&2
-  ORAS_VERSION="1.2.0"
-  curl -fsSL "https://github.com/oras-project/oras/releases/download/v${ORAS_VERSION}/oras_${ORAS_VERSION}_linux_amd64.tar.gz" \
-    | tar -xz -C "$TOOL_DIR" oras
-  chmod +x "${TOOL_DIR}/oras"
+  "$SCRIPT_DIR/install_oras.sh"
 }
 
 ensure_skopeo() {
