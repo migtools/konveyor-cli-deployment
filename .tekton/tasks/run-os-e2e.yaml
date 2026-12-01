@@ -123,6 +123,24 @@ spec:
               optional: true
         - name: GIT_TERMINAL_PROMPT
           value: "0"
+        # Optional. Missing secret skips the upload; a RootCoz error does not
+        # change testStatus. Same submit contract as the Jenkins rootcoz CLI.
+        - name: ROOTCOZ_SERVER
+          valueFrom:
+            secretKeyRef:
+              name: rootcoz-credentials
+              key: url
+              optional: true
+        - name: ROOTCOZ_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: rootcoz-credentials
+              key: api_key
+              optional: true
+        - name: ROOTCOZ_USERNAME
+          value: "mta-bot"
+        - name: ROOTCOZ_NO_VERIFY_SSL
+          value: "true"
       script: |
         #!/bin/bash
         set -euo pipefail
@@ -207,5 +225,7 @@ spec:
         /workspace/konveyor-cli-deployment/.tekton/integration-tests/scripts/run_os_e2e.sh
         set -e
         cp "$RESULT_DIR/testStatus" "$(results.testStatus.path)" || write_failed
+        # Best-effort. run_os_e2e.sh has already copied junit.xml into RESULT_DIR.
+        /workspace/konveyor-cli-deployment/.tekton/integration-tests/scripts/upload_rootcoz.sh || true
         echo "run-os-e2e done status=$(cat "$RESULT_DIR/testStatus" 2>/dev/null || echo unknown)"
         exit 0
