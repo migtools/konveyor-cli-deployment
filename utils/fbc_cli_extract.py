@@ -66,6 +66,59 @@ def _posixish(path: str) -> str:
     return path.replace("\\", "/")
 
 
+def _parse_zip_size(out: str):
+    lines = (out or "").strip().splitlines()
+    line = lines[-1].strip() if lines else ""
+    if not line or line == "missing":
+        return None
+    if line.startswith("exists "):
+        line = line.split(None, 1)[1].strip()
+    try:
+        return int(line)
+    except ValueError:
+        return None
+
+
+def _zip_size(zip_path: str, client, windows: bool):
+    """Return the zip size in bytes, or None when the path is not a file."""
+    if client is None:
+        if not os.path.isfile(zip_path):
+            return None
+        return os.path.getsize(zip_path)
+    if windows:
+        ps = (
+            f"$p = '{zip_path}'\n"
+            "if (Test-Path -LiteralPath $p -PathType Leaf) { "
+            "Write-Output ('exists ' + (Get-Item -LiteralPath $p).Length) "
+            "} else { Write-Output 'missing' }"
+        )
+        out, _err = run_command(
+            f"powershell -NoProfile -Command {_nq(ps, True)}",
+            client=client,
+            fail_on_failure=False,
+        )
+    else:
+        quoted = shlex.quote(zip_path)
+        out, _err = run_command(
+            f"if [ -f {quoted} ]; then wc -c < {quoted}; else echo missing; fi",
+            client=client,
+            fail_on_failure=False,
+        )
+    return _parse_zip_size(out)
+
+
+def _zip_not_created_message(zip_path: str, size, attempts) -> str:
+    if size == 0:
+        lines = [f"FBC CLI zip is empty (0 bytes): {zip_path}"]
+    else:
+        lines = [f"FBC CLI zip was not created: {zip_path}"]
+    if not attempts:
+        lines.append("No zip command reported a result.")
+    for label, out, err in attempts:
+        lines.append(f"{label} did not create the zip. stdout={out!r} stderr={err!r}")
+    return "\n".join(lines)
+
+
 def extract_cli_zip(
     cli_image: str,
     version: str,
@@ -92,6 +145,7 @@ def extract_cli_zip(
     output_dir = _posixish(output_dir)
     work = _posixish(os.path.join(output_dir, f"fbc-cli-extract-{platform}-{arch}"))
     zip_path = _posixish(os.path.join(output_dir, zip_name))
+    zip_attempts = []
 
     if windows:
         ps = (
@@ -159,19 +213,18 @@ def extract_cli_zip(
                 client=client,
                 fail_on_failure=False,
             )
-            check, _ = run_command(
-                f'powershell -NoProfile -Command "if (Test-Path -LiteralPath \'{zip_path}\') '
-                f'{{ Write-Output ok }}"',
-                client=client,
-                fail_on_failure=False,
-            )
-            if "ok" not in (check or ""):
-                logging.warning(f"python zip failed on Windows; trying Compress-Archive. err={err!r} out={out!r}")
-                run_command(
+            zip_attempts.append(("python", out or "", err or ""))
+            if not _zip_size(zip_path, client, windows=True):
+                logging.warning(
+                    f"python zip failed on Windows; trying Compress-Archive. err={err!r} out={out!r}"
+                )
+                out, err = run_command(
                     f"powershell -NoProfile -Command "
                     f"\"Compress-Archive -Path '{work}\\*' -DestinationPath '{zip_path}' -Force\"",
                     client=client,
+                    fail_on_failure=False,
                 )
+                zip_attempts.append(("Compress-Archive", out or "", err or ""))
         else:
             py = (
                 "import os, zipfile\n"
@@ -188,19 +241,16 @@ def extract_cli_zip(
                 client=client,
                 fail_on_failure=False,
             )
-            if run_command(
-                f"test -f {shlex.quote(zip_path)} && echo ok",
-                client=client,
-                fail_on_failure=False,
-            )[0].strip().endswith("ok"):
-                pass
-            else:
+            zip_attempts.append(("python3", out or "", err or ""))
+            if not _zip_size(zip_path, client, windows=False):
                 logging.warning(f"python3 zip failed; trying zip(1). stderr={err!r} out={out!r}")
-                run_command(
+                out, err = run_command(
                     f"rm -f {shlex.quote(zip_path)} && "
                     f"(cd {shlex.quote(work)} && zip -r {shlex.quote(zip_path)} .)",
                     client=client,
+                    fail_on_failure=False,
                 )
+                zip_attempts.append(("zip", out or "", err or ""))
     finally:
         run_command(
             f"podman rm -f {_nq(container_id, windows)}",
@@ -217,7 +267,12 @@ def extract_cli_zip(
         else:
             run_command(f"rm -rf {shlex.quote(work)}", client=client, fail_on_failure=False)
 
-    logging.info(f"FBC CLI zip ready: {zip_path}")
+    size = _zip_size(zip_path, client, windows)
+    if not size:
+        message = _zip_not_created_message(zip_path, size, zip_attempts)
+        logging.error(message)
+        raise SystemExit(message)
+    logging.info(f"FBC CLI zip ready: {zip_path} ({size} bytes)")
     if client is None:
         return os.path.abspath(zip_path)
     return zip_path
