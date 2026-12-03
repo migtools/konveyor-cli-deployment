@@ -221,8 +221,10 @@ spec:
 
         # Always record status and exit 0 so sibling lanes + aggregate still run;
         # verify-results fails the PipelineRun if any lane is not PASSED.
+        # set +e does not disable the ERR trap above, and that trap exits 0.
+        # A failing lane must not be the command that trips it, or upload is skipped.
         set +e
-        /workspace/konveyor-cli-deployment/.tekton/integration-tests/scripts/run_os_e2e.sh
+        /workspace/konveyor-cli-deployment/.tekton/integration-tests/scripts/run_os_e2e.sh || true
         set -e
         cp "$RESULT_DIR/testStatus" "$(results.testStatus.path)" || write_failed
         # Best-effort. run_os_e2e.sh has already copied junit.xml into RESULT_DIR.
