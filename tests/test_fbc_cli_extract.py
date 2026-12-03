@@ -63,7 +63,7 @@ class FbcCliExtractTests(unittest.TestCase):
 
 
 class WindowsZipMustExistTests(unittest.TestCase):
-    def test_stops_when_compress_archive_leaves_no_zip(self):
+    def test_stops_when_tar_leaves_no_zip(self):
         zip_path = (
             "C:/Users/Administrator/AppData/Local/Temp/"
             "mta-fbc-cli-windows-amd64/mta-8.2.4-cli-windows-amd64.zip"
@@ -73,10 +73,8 @@ class WindowsZipMustExistTests(unittest.TestCase):
         def fake_run(command, fail_on_failure=True, client=None):
             if command.startswith("podman create"):
                 return "container123\n", ""
-            if command.startswith("python "):
-                return "", "python zip traceback"
-            if "Compress-Archive" in command:
-                return "", "Compress-Archive wrote nothing"
+            if "tar.exe" in command:
+                return "", "tar: Cannot archive the 8.2 ruleset tree"
             if "Test-Path" in command:
                 return "missing\n", ""
             return "", ""
@@ -95,8 +93,7 @@ class WindowsZipMustExistTests(unittest.TestCase):
         message = str(caught.exception)
         self.assertIn(zip_path, message)
         self.assertIn("was not created", message)
-        self.assertIn("python zip traceback", message)
-        self.assertIn("Compress-Archive wrote nothing", message)
+        self.assertIn("tar: Cannot archive the 8.2 ruleset tree", message)
         self.assertNotIn("FBC CLI zip ready", message)
 
     def test_stops_when_zip_is_empty(self):
@@ -105,10 +102,8 @@ class WindowsZipMustExistTests(unittest.TestCase):
         def fake_run(command, fail_on_failure=True, client=None):
             if command.startswith("podman create"):
                 return "container123\n", ""
-            if command.startswith("python "):
-                return "", "python produced no bytes"
-            if "Compress-Archive" in command:
-                return "", "Compress-Archive produced no bytes"
+            if "tar.exe" in command:
+                return "", "tar produced an empty archive"
             if "Test-Path" in command:
                 return "exists 0\n", ""
             return "", ""
@@ -127,8 +122,7 @@ class WindowsZipMustExistTests(unittest.TestCase):
         message = str(caught.exception)
         self.assertIn("empty (0 bytes)", message)
         self.assertIn("mta-8.2.4-cli-windows-amd64.zip", message)
-        self.assertIn("python produced no bytes", message)
-        self.assertIn("Compress-Archive produced no bytes", message)
+        self.assertIn("tar produced an empty archive", message)
 
     def test_returns_zip_path_when_archive_has_bytes(self):
         zip_path = (
@@ -157,7 +151,16 @@ class WindowsZipMustExistTests(unittest.TestCase):
             )
 
         self.assertEqual(created, zip_path)
-        self.assertFalse(any("Compress-Archive" in command for command in commands))
+        tar_cmds = [command for command in commands if "tar.exe" in command]
+        self.assertEqual(len(tar_cmds), 1)
+        self.assertIn("-a -cf", tar_cmds[0])
+        self.assertIn(zip_path, tar_cmds[0])
+        self.assertIn(
+            "-C C:/Users/Administrator/AppData/Local/Temp/"
+            "mta-fbc-cli-windows-amd64/fbc-cli-extract-windows-amd64",
+            tar_cmds[0],
+        )
+        self.assertNotIn("Compress-Archive", tar_cmds[0])
 
 
 if __name__ == "__main__":
