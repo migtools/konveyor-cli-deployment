@@ -197,34 +197,22 @@ def extract_cli_zip(
         if client is None:
             _zip_local_dir(work, zip_path)
         elif windows:
-            # Prefer Windows python; fall back to Compress-Archive.
-            py = (
-                "import os, zipfile\n"
-                f"work = r'''{work}'''\n"
-                f"zip_path = r'''{zip_path}'''\n"
-                "with zipfile.ZipFile(zip_path, 'w', zipfile.ZIP_DEFLATED) as zf:\n"
-                "    for root, dirs, files in os.walk(work):\n"
-                "        for name in files:\n"
-                "            fp = os.path.join(root, name)\n"
-                "            zf.write(fp, os.path.relpath(fp, work))\n"
-            )
-            out, err = run_command(
-                f"python -c {_nq(py, True)}",
+            # Windows PowerShell Compress-Archive exits 0 and deletes its own
+            # output when a ruleset path is too long or contains wildcard
+            # characters. tar.exe (System32, bsdtar) writes a zip64 archive.
+            run_command(
+                f"powershell -NoProfile -Command "
+                f"\"Remove-Item -LiteralPath '{zip_path}' -Force -ErrorAction SilentlyContinue\"",
                 client=client,
                 fail_on_failure=False,
             )
-            zip_attempts.append(("python", out or "", err or ""))
-            if not _zip_size(zip_path, client, windows=True):
-                logging.warning(
-                    f"python zip failed on Windows; trying Compress-Archive. err={err!r} out={out!r}"
-                )
-                out, err = run_command(
-                    f"powershell -NoProfile -Command "
-                    f"\"Compress-Archive -Path '{work}\\*' -DestinationPath '{zip_path}' -Force\"",
-                    client=client,
-                    fail_on_failure=False,
-                )
-                zip_attempts.append(("Compress-Archive", out or "", err or ""))
+            out, err = run_command(
+                f"%SystemRoot%\\System32\\tar.exe -a -cf {_nq(zip_path, True)} "
+                f"-C {_nq(work, True)} .",
+                client=client,
+                fail_on_failure=False,
+            )
+            zip_attempts.append(("tar.exe", out or "", err or ""))
         else:
             py = (
                 "import os, zipfile\n"
