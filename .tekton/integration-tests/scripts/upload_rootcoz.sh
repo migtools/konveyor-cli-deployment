@@ -123,11 +123,11 @@ if not job_id:
     print("ERROR: RootCoz upload returned no job_id", file=sys.stderr)
     sys.exit(1)
 
-print(f"RootCoz upload complete: {server}/results/{job_id}")
+print(f"RootCoz upload successful: {server}/results/{job_id}", flush=True)
 PY
 status=$?
 set -e
 if [[ "$status" -ne 0 ]]; then
-  echo "WARN: RootCoz upload failed (exit ${status}); lane status unchanged" >&2
+  echo "RootCoz upload failed (exit ${status}); lane status unchanged" >&2
 fi
 exit 0

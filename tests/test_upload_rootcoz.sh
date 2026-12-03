@@ -101,7 +101,7 @@ posted="$(
   PIPELINE_RUN_NAME=cli-e2e-1 \
   "$SCRIPT"
 )"
-[[ "$posted" == *"RootCoz upload complete: http://127.0.0.1:${port}/results/job-1"* ]] || {
+[[ "$posted" == *"RootCoz upload successful: http://127.0.0.1:${port}/results/job-1"* ]] || {
   echo "expected results link, got: $posted" >&2
   exit 1
 }
@@ -140,8 +140,8 @@ fail_out="$(
   echo "HTTP error must not fail the script" >&2
   exit 1
 }
-[[ "$fail_out" == *"lane status unchanged"* ]] || {
-  echo "HTTP error must warn, got: $fail_out" >&2
+[[ "$fail_out" == *"RootCoz upload failed"* ]] || {
+  echo "HTTP error must log failure, got: $fail_out" >&2
   exit 1
 }
 
