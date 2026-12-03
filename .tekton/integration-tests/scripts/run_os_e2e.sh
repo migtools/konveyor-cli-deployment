@@ -34,11 +34,16 @@ cleanup() {
   # Best-effort report collection (even when pytest failed). Do not change OUTCOME on scp failure.
   if [[ -n "${PUBLIC_IP}" && -n "${SSH_USER}" && -n "${SSH_KEY}" && -s "${KNOWN_HOSTS}" ]]; then
     mkdir -p "$RESULT_DIR/reports"
-    scp "${SSH_OPTS[@]}" -r \
+    # Copy junit on its own. A missing htmlcov must not drop the report:
+    # one scp of both sources fails the whole copy when htmlcov is absent.
+    scp "${SSH_OPTS[@]}" \
       "${SSH_USER}@${PUBLIC_IP}:kantra-cli-tests/junit.xml" \
+      "$RESULT_DIR/reports/junit.xml" \
+      || echo "warn: junit.xml scp failed" >&2
+    scp "${SSH_OPTS[@]}" -r \
       "${SSH_USER}@${PUBLIC_IP}:kantra-cli-tests/htmlcov" \
       "$RESULT_DIR/reports/" \
-      || echo "warn: report scp failed" >&2
+      || echo "warn: htmlcov scp failed" >&2
   fi
   if [[ -n "${INSTANCE_ID}" || -n "${HOST_ID:-}" ]]; then
     OUTCOME="$OUTCOME" INSTANCE_ID="${INSTANCE_ID}" HOST_ID="${HOST_ID:-}" AWS_REGION="$AWS_REGION" \

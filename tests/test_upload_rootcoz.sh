@@ -79,7 +79,7 @@ server_pid=$!
 cleanup() {
   kill "$server_pid" 2>/dev/null || true
   wait "$server_pid" 2>/dev/null || true
-  rm -rf "$work" "$empty"
+  rm -rf "$work" "$empty" "${LANE_HARNESS_DIR:-}"
 }
 trap cleanup EXIT
 
@@ -144,5 +144,130 @@ fail_out="$(
   echo "HTTP error must log failure, got: $fail_out" >&2
   exit 1
 }
+
+# Passing and failing lanes must both reach upload. set +e does not disable
+# ERR, and the trap exits the step, so a bare non-zero run_os_e2e.sh skips it.
+# htmlcov must be a separate scp: one missing directory drops junit.xml too.
+RUN_OS="$ROOT/.tekton/integration-tests/scripts/run_os_e2e.sh"
+LANE_HARNESS_DIR="$(mktemp -d)"
+export LANE_HARNESS_DIR
+python3 - "$TASK" "$RUN_OS" <<'PY'
+import os
+import pathlib
+import stat
+import subprocess
+import sys
+
+task_path, run_os_path = sys.argv[1], sys.argv[2]
+task_lines = pathlib.Path(task_path).read_text().splitlines()
+start = next(i for i, line in enumerate(task_lines) if line.strip() == "script: |") + 1
+body = []
+for line in task_lines[start:]:
+    if line.strip() and not line.startswith("        "):
+        break
+    body.append(line[8:] if line.startswith("        ") else "")
+
+trap = next(
+    (line for line in body if line.startswith("trap ") and "run-os-e2e failed" in line),
+    None,
+)
+tail_at = next((i for i, line in enumerate(body) if line.strip() == "set +e"), None)
+if trap is None or tail_at is None:
+    print("task script has no ERR trap or set +e lane block", file=sys.stderr)
+    sys.exit(1)
+tail = "\n".join(body[tail_at:])
+replacements = {
+    "/workspace/konveyor-cli-deployment/.tekton/integration-tests/scripts/run_os_e2e.sh": '"$LANE"',
+    "/workspace/konveyor-cli-deployment/.tekton/integration-tests/scripts/upload_rootcoz.sh": '"$UPLOAD"',
+    "$(results.testStatus.path)": '"$RESULT_PATH"',
+}
+for old, new in replacements.items():
+    trap = trap.replace(old, new)
+    tail = tail.replace(old, new)
+
+root = pathlib.Path(os.environ["LANE_HARNESS_DIR"])
+
+def run_lane(rc: int) -> None:
+    case = root / f"rc{rc}"
+    case.mkdir()
+    result_dir = case / "results"
+    result_dir.mkdir()
+    marker = case / "uploaded"
+    lane = case / "lane.sh"
+    upload = case / "upload.sh"
+    harness = case / "harness.sh"
+    lane.write_text(
+        "#!/bin/bash\n"
+        "echo -n \"${LANE_WORD}\" > \"$RESULT_DIR/testStatus\"\n"
+        "exit \"${LANE_RC}\"\n"
+    )
+    upload.write_text("#!/bin/bash\necho uploaded > \"$MARKER\"\nexit 0\n")
+    harness.write_text(
+        "#!/bin/bash\n"
+        "set -euo pipefail\n"
+        "export RESULT_DIR LANE UPLOAD MARKER RESULT_PATH LANE_RC LANE_WORD\n"
+        "write_failed() {\n"
+        "  echo -n \"FAILED\" > \"$RESULT_DIR/testStatus\"\n"
+        "  cp \"$RESULT_DIR/testStatus\" \"$RESULT_PATH\" || true\n"
+        "}\n"
+        f"{trap}\n"
+        f"{tail}\n"
+    )
+    for path in (lane, upload, harness):
+        path.chmod(path.stat().st_mode | stat.S_IEXEC)
+    env = os.environ.copy()
+    env.update(
+        RESULT_DIR=str(result_dir),
+        RESULT_PATH=str(case / "task-result"),
+        LANE=str(lane),
+        UPLOAD=str(upload),
+        MARKER=str(marker),
+        LANE_RC=str(rc),
+        LANE_WORD="PASSED" if rc == 0 else "FAILED",
+    )
+    proc = subprocess.run(
+        ["bash", str(harness)],
+        env=env,
+        text=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+    )
+    label = "passing" if rc == 0 else "failing"
+    if proc.returncode != 0:
+        print(
+            f"{label} lane step exited {proc.returncode}; upload must not fail the step\n"
+            f"stdout:\n{proc.stdout}\nstderr:\n{proc.stderr}",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+    if not marker.is_file():
+        print(
+            f"{label} lane did not upload to RootCoz\nstdout:\n{proc.stdout}\nstderr:\n{proc.stderr}",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+
+run_lane(0)
+run_lane(1)
+
+text = pathlib.Path(run_os_path).read_text().splitlines()
+commands = []
+buf = []
+for line in text:
+    stripped = line.strip()
+    if buf or stripped.startswith("scp "):
+        buf.append(line)
+        if not line.rstrip().endswith("\\"):
+            commands.append("\n".join(buf))
+            buf = []
+junit = [cmd for cmd in commands if "junit.xml" in cmd]
+htmlcov = [cmd for cmd in commands if "htmlcov" in cmd]
+if not junit or not htmlcov or junit[0] == htmlcov[0]:
+    print(
+        "junit.xml must be copied with its own scp; a missing htmlcov drops the report",
+        file=sys.stderr,
+    )
+    sys.exit(1)
+PY
 
 echo "OK"
