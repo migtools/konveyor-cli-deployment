@@ -11,6 +11,11 @@ from utils.const import related_images, related_images_8_2, repositories, basic_
 from utils.utils import run_command, convert_to_json
 
 
+def image_version_tag(mta_version):
+    """ART version tag. Every release uses a v prefix (8.2.4 -> v8.2.4)."""
+    return f"v{mta_version}"
+
+
 def pull_tag_images(mta_version, output_file, client=None):
     """
     Pulls and tags images from the list it gets
@@ -21,6 +26,7 @@ def pull_tag_images(mta_version, output_file, client=None):
     related_images = convert_to_json(output_file).get('related_images_pullspecs', None)
     required_version_tuple = (7, 3, 0)
     current_version_tuple = tuple(map(int, mta_version.split('.')))
+    version_tag = image_version_tag(mta_version)
     if related_images:  # If related images are present then proceed
         keywords = ['java', 'generic', 'dotnet', 'cli', 'python', 'go', 'nodejs']
         for image in related_images:
@@ -35,8 +41,8 @@ def pull_tag_images(mta_version, output_file, client=None):
                 tag_image = image.split('@sha')[-2]
                 if 'dotnet' in tag_image and current_version_tuple < required_version_tuple :
                     tag_image = tag_image.replace("rhel9", "rhel8")
-                logging.info(f'Tagging image {proxy_image_url} to {tag_image}:{mta_version}')
-                tag_command = f'podman tag {proxy_image_url} {tag_image}:{mta_version}'  #Tag image to correct version
+                logging.info(f'Tagging image {proxy_image_url} to {tag_image}:{version_tag}')
+                tag_command = f'podman tag {proxy_image_url} {tag_image}:{version_tag}'  #Tag image to correct version
                 run_command(tag_command, True, client)
                 logging.info(f'Tagging {image} is completed...')
 
@@ -52,20 +58,21 @@ def pull_stage_ga_images(mta_version, repo, client=None):
     required_version_tuple = (7, 3, 0)
     language_providers_version = (8, 2, 0)
     current_version_tuple = tuple(map(int, mta_version.split('.')))
+    version_tag = image_version_tag(mta_version)
     provider_images = related_images_8_2 if current_version_tuple >= language_providers_version else related_images
     images = basic_images + provider_images
 
     for image in images:
         if 'dotnet' in image and current_version_tuple < required_version_tuple:
             image = image.replace("rhel9", "rhel8")
-        image_url = repositories.get(repo) + f'/mta/{image}:{mta_version}'
+        image_url = repositories.get(repo) + f'/mta/{image}:{version_tag}'
         logging.info(f"Processing repository: {repo} (url: {image_url})")
         # Pull the image
         pull_command = f"podman pull {image_url} --tls-verify=false"
         run_command(pull_command, client=client)
         logging.info(f"Pulled image from {repo}")
         # Tag the image based on the repository type
-        tag_command = f"podman tag {image_url} {repositories.get('ga') + f'/mta/{image}:{mta_version}'}"
+        tag_command = f"podman tag {image_url} {repositories.get('ga') + f'/mta/{image}:{version_tag}'}"
         if repo != 'ga' and repo != 'candidate':
             run_command(tag_command, client=client)
             logging.info(f"Tagged image {image} to ga")
@@ -92,7 +99,7 @@ def pull_images_by_list(mta_version, image_list, client=None):
 
         # 3. Tag the image based on the repository type (GA repository)
         ga_repo = repositories.get('ga')
-        target_tag = f"{ga_repo}/mta/{image_short_name}:{mta_version}"
+        target_tag = f"{ga_repo}/mta/{image_short_name}:{image_version_tag(mta_version)}"
 
         tag_command = f"podman tag {image} {target_tag}"
         run_command(tag_command, client=client)
