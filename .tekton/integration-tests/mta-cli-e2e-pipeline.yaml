@@ -430,11 +430,11 @@ spec:
           values: ["Succeeded"] # Only notify when OS lanes were attempted
       params:
         - name: linuxStatus
-          value: "$(tasks.linux-e2e.status)"
+          value: "$(tasks.linux-e2e.results.testStatus)"
         - name: windowsStatus
-          value: "$(tasks.windows-e2e.status)"
+          value: "$(tasks.windows-e2e.results.testStatus)"
         - name: darwinStatus
-          value: "$(tasks.darwin-e2e.status)"
+          value: "$(tasks.darwin-e2e.results.testStatus)"
         - name: verifyStatus
           value: "$(tasks.verify-results.status)"
         - name: mtaVersion

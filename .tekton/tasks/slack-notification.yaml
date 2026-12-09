@@ -18,13 +18,13 @@ spec:
   params:
     - name: linuxStatus
       type: string
-      description: Linux E2E task status (Succeeded/Failed/Skipped)
+      description: Linux lane result (PASSED/FAILED; also accepts Succeeded/Failed)
     - name: windowsStatus
       type: string
-      description: Windows E2E task status (Succeeded/Failed/Skipped)
+      description: Windows lane result (PASSED/FAILED; also accepts Succeeded/Failed)
     - name: darwinStatus
       type: string
-      description: Darwin E2E task status (Succeeded/Failed/Skipped)
+      description: Darwin lane result (PASSED/FAILED; also accepts Succeeded/Failed)
     - name: verifyStatus
       type: string
       default: "None"
@@ -92,27 +92,31 @@ spec:
 
         status_text() {
           case "$1" in
-            Succeeded) echo "PASSED" ;;
-            Failed) echo "FAILED" ;;
+            PASSED|Succeeded) echo "PASSED" ;;
+            FAILED|Failed) echo "FAILED" ;;
             *) echo "SKIPPED" ;;
           esac
+        }
+
+        overall_text() {
+          local linux windows darwin verify
+          linux="$(status_text "$1")"
+          windows="$(status_text "$2")"
+          darwin="$(status_text "$3")"
+          verify="$4"
+          if [ "$linux" = "FAILED" ] || [ "$windows" = "FAILED" ] || [ "$darwin" = "FAILED" ] || [ "$verify" = "Failed" ] || [ "$verify" = "FAILED" ]; then
+            echo "FAILED"
+          elif [ "$linux" = "PASSED" ] && [ "$windows" = "PASSED" ] && [ "$darwin" = "PASSED" ] && { [ "$verify" = "Succeeded" ] || [ "$verify" = "PASSED" ]; }; then
+            echo "PASSED"
+          else
+            echo "INCOMPLETE"
+          fi
         }
 
         LINUX_TEXT=$(status_text "$LINUX_STATUS")
         WINDOWS_TEXT=$(status_text "$WINDOWS_STATUS")
         DARWIN_TEXT=$(status_text "$DARWIN_STATUS")
-
-        if [ "$VERIFY_STATUS" = "Succeeded" ]; then
-          OVERALL_TEXT="PASSED"
-        elif [ "$VERIFY_STATUS" = "Failed" ]; then
-          OVERALL_TEXT="FAILED"
-        elif [ "$LINUX_STATUS" = "Failed" ] || [ "$WINDOWS_STATUS" = "Failed" ] || [ "$DARWIN_STATUS" = "Failed" ]; then
-          OVERALL_TEXT="FAILED"
-        elif [ "$LINUX_STATUS" = "Succeeded" ] && [ "$WINDOWS_STATUS" = "Succeeded" ] && [ "$DARWIN_STATUS" = "Succeeded" ]; then
-          OVERALL_TEXT="PASSED"
-        else
-          OVERALL_TEXT="INCOMPLETE"
-        fi
+        OVERALL_TEXT=$(overall_text "$LINUX_STATUS" "$WINDOWS_STATUS" "$DARWIN_STATUS" "$VERIFY_STATUS")
 
         echo "Sending Slack notification"
         echo "Snapshot: $SNAPSHOT_NAME"
