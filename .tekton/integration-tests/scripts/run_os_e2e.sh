@@ -12,7 +12,7 @@ fi
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 # Full suite by default; ART known failures appended via art_pytest_excludes.sh.
 TEST_COMMAND="${TEST_COMMAND:-pytest -s -v --junitxml=junit.xml}"
-FAILURE_TTL_HOURS="${FAILURE_TTL_HOURS:-24}"
+FAILURE_TTL_HOURS="${FAILURE_TTL_HOURS:-6}"
 PLATFORM="${PLATFORM:-amd64}"
 OUTCOME="FAILED"
 INSTANCE_ID=""
