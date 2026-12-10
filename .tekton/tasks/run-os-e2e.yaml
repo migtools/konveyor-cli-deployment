@@ -45,7 +45,7 @@ spec:
     - name: failureTtlHours
       description: Hours to keep failed VMs tagged
       type: string
-      default: "24"
+      default: "6"
     - name: sshRetries
       description: SSH wait retries (10s sleep each); Darwin often needs more
       type: string

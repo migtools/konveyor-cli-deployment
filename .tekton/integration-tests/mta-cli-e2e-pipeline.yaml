@@ -110,7 +110,7 @@ spec:
     - name: FAILURE_TTL_HOURS
       description: Hours to keep failed VMs tagged for debugging
       type: string
-      default: "24"
+      default: "6"
 
     - name: SSH_USER
       description: Default SSH user for Linux/Darwin VMs

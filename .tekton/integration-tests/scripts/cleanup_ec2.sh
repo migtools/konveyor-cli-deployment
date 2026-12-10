@@ -7,10 +7,10 @@ if [[ -z "$INSTANCE_ID" && -z "$HOST_ID" ]]; then
   echo "ERROR: INSTANCE_ID or HOST_ID is required" >&2
   exit 1
 fi
-FAILURE_TTL_HOURS="${FAILURE_TTL_HOURS:-24}"
+FAILURE_TTL_HOURS="${FAILURE_TTL_HOURS:-6}"
 if ! [[ "$FAILURE_TTL_HOURS" =~ ^[0-9]+$ ]]; then
-  echo "warn: invalid FAILURE_TTL_HOURS='$FAILURE_TTL_HOURS'; using 24" >&2
-  FAILURE_TTL_HOURS=24
+  echo "warn: invalid FAILURE_TTL_HOURS='$FAILURE_TTL_HOURS'; using 6" >&2
+  FAILURE_TTL_HOURS=6
 fi
 PIPELINE_RUN_NAME="${PIPELINE_RUN_NAME:-unknown}"
 

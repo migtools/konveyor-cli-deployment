@@ -19,6 +19,10 @@ grep -q 'name: slack-notification' "$YML"
 grep -q 'finally:' "$YML"
 grep -q 'AMI_LINUX' "$YML"
 grep -q 'FAILURE_TTL_HOURS' "$YML"
+grep -A3 'name: FAILURE_TTL_HOURS' "$YML" | grep -q 'default: "6"'
+grep -A3 'name: failureTtlHours' "$TASKS/run-os-e2e.yaml" | grep -q 'default: "6"'
+grep -q 'FAILURE_TTL_HOURS:-6' "$ROOT/.tekton/integration-tests/scripts/cleanup_ec2.sh"
+grep -q 'FAILURE_TTL_HOURS:-6' "$ROOT/.tekton/integration-tests/scripts/run_os_e2e.sh"
 grep -q 'pytest -s -v --junitxml=junit.xml' "$YML"
 grep -q 'art_pytest_excludes.sh' "$ROOT/.tekton/integration-tests/scripts/run_os_e2e.sh"
 test -x "$ROOT/.tekton/integration-tests/scripts/art_pytest_excludes.sh"

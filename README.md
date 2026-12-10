@@ -304,7 +304,7 @@ Defaults match typical AMI arches. Override if your AMI differs (e.g. Intel Mac)
   and the dotnet hello-world test on Linux/Darwin only.
 - Aggregate JSON is published as `TEST_OUTPUT` even when lanes fail.
 - VMs are **terminated on pass**.
-- Failed VMs are tagged `ttl-delete-after` and kept for **24 hours** (configurable via `FAILURE_TTL_HOURS`) for debugging.
+- Failed VMs are tagged `ttl-delete-after` and kept for **6 hours** (configurable via `FAILURE_TTL_HOURS`) for debugging.
   If `ec2:CreateTags` is denied, cleanup terminates the instance instead.
 
 See the [design spec](docs/superpowers/specs/2026-08-10-mta-cli-e2e-tekton-design.md) for full architecture and scope.
