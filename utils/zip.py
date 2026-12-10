@@ -4,7 +4,7 @@ import re
 import zipfile
 
 import config
-from utils.utils import convert_to_json, clear_folder, run_command, get_os_platform
+from utils.utils import convert_to_json, clear_folder, run_command, get_os_platform, log_stage
 
 
 def get_zip_folder_name(image_list):
@@ -79,6 +79,7 @@ def _make_binaries_executable(target_path, client=None):
 
 def unpack_remote_zip(remote_zip, target_path, client):
     """Unpack a zip that already exists on the remote host (no sftp upload)."""
+    log_stage("Unpacking CLI")
     if not client:
         raise SystemExit("unpack_remote_zip requires an SSH client")
     from utils.utils import _is_windows_ssh
@@ -111,6 +112,7 @@ def unpack_zip(zip_file, target_path, client=None):
     :param target_path: Directory where the contents of the ZIP file will be extracted.
     :param client: Paramiko SSH client (optional)
     """
+    log_stage("Unpacking CLI")
     if not client:
         clear_folder(target_path)
 
@@ -157,6 +159,7 @@ def unpack_zip(zip_file, target_path, client=None):
 
 def generate_zip(version, build):
     """Generates zip with dependencies for local run"""
+    log_stage("Assembling binary")
     extract_binary_command = f"{config.MISC_DOWNSTREAM_PATH}{config.EXTRACT_BINARY} {config.BUNDLE}{version}-{build} {config.NO_BREW}"
     run_command(extract_binary_command)
 
@@ -164,6 +167,7 @@ def generate_zip(version, build):
 def generate_konflux_zip(image_url):
     """Generates zip with dependencies for local run and returns the output path.
     Runs from MISC_DOWNSTREAM_PATH so mta-cli-extracted is created there, not in CWD."""
+    log_stage("Assembling binary")
     # Use os.path.join for safety; run from misc-downstream so output dir is created there
     binary_path = os.path.join(config.MISC_DOWNSTREAM_PATH, config.EXTRACT_BINARY_KONFLUX)
     extract_binary_command = f"cd {config.MISC_DOWNSTREAM_PATH} && {binary_path} {image_url}"

@@ -4,7 +4,7 @@ import json
 import os
 
 from config import set_config
-from utils.utils import connect_ssh, run_command, get_repo_folder_name, get_home_dir, write_env_file
+from utils.utils import connect_ssh, run_command, get_repo_folder_name, get_home_dir, write_env_file, log_stage
 
 CONFIG_FILE = "config.json"
 
@@ -45,12 +45,14 @@ def prepare_host(data):
 
 
 def prepare_testing_repo(repo="", host_os="", client=None):
+    log_stage("Cloning test repository")
     repo_folder_name = get_repo_folder_name(repo)
     for cmd in prepare_testing_repo_commands(repo, repo_folder_name, host_os):
         run_command(cmd, client=client)
     home_dir = get_home_dir(client=client)
     env_file = assemble_env_file(home_dir, repo_folder_name, host_os)
 
+    log_stage("Writing environment file")
     write_env_file(os.path.join(home_dir, repo_folder_name, '.env'), env_file, client=client)
 
 def assemble_env_file(user_home, repo_folder_name, os_type):
