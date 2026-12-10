@@ -11,7 +11,7 @@ import shlex
 import zipfile
 from pathlib import Path
 
-from utils.utils import _is_windows_ssh, run_command
+from utils.utils import _is_windows_ssh, run_command, log_stage
 
 BINARY_PATHS = {
     "linux": "/usr/local/bin/mta-cli",
@@ -135,6 +135,7 @@ def extract_cli_zip(
     path is the remote absolute path (for remote unzip). When client is None,
     work is local and the returned path is a local absolute path.
     """
+    log_stage("Assembling binary")
     platform = (platform or "").lower()
     arch = (arch or "amd64").lower()
     windows = bool(client and _is_windows_ssh(client))

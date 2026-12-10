@@ -7,7 +7,7 @@ from utils.images import remove_old_images, generate_images_list, pull_tag_image
     generate_konflux_images_list, pull_images_by_list, load_image_list, find_cli_image
 from utils.utils import connect_ssh, read_file, get_target_dependency_path, ensure_podman_running, \
     pull_stage_ga_dependency_file, normalise_url, get_latest_upstream_dependency, download_file, \
-    run_command
+    run_command, log_stage
 from utils.zip import generate_zip, get_zip_folder_name, get_zip_name, unpack_zip, unpack_remote_zip, \
     generate_konflux_zip
 
@@ -27,6 +27,7 @@ def _deploy_from_fbc(version, image_output_file, arg_dependency_file, host_os, h
     if arg_dependency_file:
         logging.info(f"FBC deploy: using provided dependency zip {arg_dependency_file}")
         unpack_zip(arg_dependency_file, target_path, client)
+        log_stage("Deployment complete")
         return
 
     cli_image = find_cli_image(image_list)
@@ -61,6 +62,7 @@ def _deploy_from_fbc(version, image_output_file, arg_dependency_file, host_os, h
         client=client,
     )
     unpack_remote_zip(remote_zip, target_path, client)
+    log_stage("Deployment complete")
 
 
 def run_remote_deployment(data):
@@ -156,5 +158,6 @@ def run_remote_deployment(data):
         if not target_path:
             target_path = get_target_dependency_path(client)
         unpack_zip(full_zip_name, target_path, client)
+        log_stage("Deployment complete")
     finally:
         client.close()

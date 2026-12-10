@@ -31,6 +31,11 @@ logging.basicConfig(
 )
 
 
+def log_stage(name):
+    """Mark a deployment stage so it is easy to find in the log."""
+    logging.info(f"<<-- {name} -->>")
+
+
 import subprocess
 import logging
 
@@ -168,6 +173,7 @@ def resolve_ssh_user(host_os=None):
 
 
 def connect_ssh(ip_address, host_os=None):
+    log_stage("Connecting to remote host")
     SSH_HOST = ip_address
     SSH_USER = resolve_ssh_user(host_os)
     SSH_KEY = config.SSH_KEY
@@ -242,6 +248,7 @@ def get_latest_upstream_dependency(user, repo, asset_name):
     are skipped. The prerelease flag is ignored: konveyor/kantra stopped marking releases
     as prereleases after v0.9.0-alpha.5, so filtering on that flag pinned installs to it.
     """
+    log_stage("Resolving upstream release")
     url = f"https://api.github.com/repos/{user}/{repo}/releases"
     page = 1
     per_page = 100
@@ -287,6 +294,7 @@ def pull_stage_ga_dependency_file(mta_version, repo, os_name=None, machine=None)
 
 
 def download_file(url, local_filename):
+    log_stage("Downloading CLI zip")
     response = requests.get(url, stream=True, verify=False)
     if response.status_code != 200:
         raise SystemExit(
@@ -515,6 +523,7 @@ def ensure_podman_running(client=None):
     schtasks), fall back to init+start over SSH (PATH restored by wrapper).
     Linux/macOS: init/start the default machine if needed, then wait.
     """
+    log_stage("Checking Podman")
     print("Checking Podman status...")
     windows = _is_windows_ssh(client) or (
         client is None and platform.system() == "Windows"
@@ -630,6 +639,7 @@ def ensure_podman_running(client=None):
     raise SystemExit(1)
 
 def normalise_url(version, url):
+    log_stage("Resolving bundle URL")
     if not url:
         raise ValueError("--image argument cannot be empty since MTA 8.1.0+")
     docker_config = os.path.expanduser("~/.docker/config.json")

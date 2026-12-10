@@ -8,7 +8,7 @@ import yaml
 
 import config
 from utils.const import related_images, related_images_8_2, repositories, basic_images
-from utils.utils import run_command, convert_to_json
+from utils.utils import run_command, convert_to_json, log_stage
 
 
 def image_version_tag(mta_version):
@@ -23,6 +23,7 @@ def pull_tag_images(mta_version, output_file, client=None):
     :param output_file: Output with list of images to be pulled. Can be generated and forwarded here or provided as CLI parameter
     :param client: SSH client, optional parameter. Will be used to connect to remote host and pull images there if present.
     """
+    log_stage("Pulling images")
     related_images = convert_to_json(output_file).get('related_images_pullspecs', None)
     required_version_tuple = (7, 3, 0)
     current_version_tuple = tuple(map(int, mta_version.split('.')))
@@ -55,6 +56,7 @@ def pull_stage_ga_images(mta_version, repo, client=None):
     :param client: SSH client for remote deployment
     :return:
     """
+    log_stage("Pulling images")
     required_version_tuple = (7, 3, 0)
     language_providers_version = (8, 2, 0)
     current_version_tuple = tuple(map(int, mta_version.split('.')))
@@ -79,6 +81,7 @@ def pull_stage_ga_images(mta_version, repo, client=None):
 
 
 def pull_images_by_list(mta_version, image_list, client=None):
+    log_stage("Pulling images")
     # Keywords to filter images
     keywords = ['java', 'generic', 'dotnet', 'cli', 'python', 'go', 'nodejs']
 
@@ -111,6 +114,7 @@ def remove_old_images(version="upstream", client=None):
     :param version: MTA version to be cleaned up
     :param client: SSH client, optional parameter to run cleanup remotely
     """
+    log_stage("Removing old images")
     try:
         result, result_err = run_command("podman images", client=client)
         # logging.info(f"List of images: {result}")
@@ -142,6 +146,7 @@ def generate_images_list(version, build):
     :param build: build number
     :return: String containing list of images. Can be converted to JSON after that.
     """
+    log_stage("Generating image list")
     get_images_output_command = f'cd {config.MISC_DOWNSTREAM_PATH}; ./{config.GET_IMAGES_OUTPUT}{config.BUNDLE}{version}-{build}'
     return run_command(get_images_output_command)
 
@@ -150,13 +155,15 @@ def _stage_rewrite(image: str) -> str:
     return image.replace("registry.redhat.io", "registry.stage.redhat.io")
 
 
-def load_image_list(path: str):
+def load_image_list(path: str, announce=True):
     """
     Load container image refs from either:
       - Konflux related-images.json (list or dict of pullspecs), or
       - Operator CSV YAML with spec.relatedImages[].image
     Always rewrites registry.redhat.io → registry.stage.redhat.io.
     """
+    if announce:
+        log_stage("Loading image list")
     if not path or not os.path.exists(path):
         raise SystemExit(f"Image list file not found: {path}")
 
@@ -217,6 +224,8 @@ def find_cli_image(images):
 
 
 def generate_konflux_images_list(url=None, file=None):
+    if not (file and not url):
+        log_stage("Generating image list")
     container_name = "tmp-bundle"
     manifests_dir = "./manifests"
     file_path = os.path.join(manifests_dir, "konveyor-operator.clusterserviceversion.yaml")
@@ -245,7 +254,7 @@ def generate_konflux_images_list(url=None, file=None):
             print(f"Error: Target file not found at {file_path}")
             return []
 
-        images_list = load_image_list(file_path)
+        images_list = load_image_list(file_path, announce=False)
 
     except yaml.YAMLError as ye:
         print(f"Error: Failed to parse YAML file. Details: {ye}")
