@@ -169,6 +169,7 @@ Register the pipeline via a Konflux `IntegrationTestScenario` against stage CLI 
 | `aws-vm-ssh-key` | `ssh-privatekey` → mounted as `/secrets/aws-vm-login-key.pem` |
 | `kantra-cli-git-credentials` | `git_username`, `git_password` (GitHub PAT) — written into remote `kantra-cli-tests/.env` by `prepare_remote_host.py`. Optional for Task start; required for private-repo tests. |
 | `slack-webhook-cli` | `url` — CLI Slack Workflow trigger URL for pass/fail notifications (separate from UI E2E `slack-webhook`) |
+| `registry-pull-secrets` | `.dockerconfigjson` — stage registry auth. Required for the Darwin lane (`registry.stage.redhat.io`). Linux RHEL AMIs already have registry credentials; the macOS Podman machine does not. Optional mount: Linux and Windows still start if it is absent. |
 
 Create the Git credentials Secret (use a fine-scoped PAT, never commit it):
 

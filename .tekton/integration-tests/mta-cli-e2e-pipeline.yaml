@@ -20,6 +20,10 @@
 #   - rootcoz-credentials: optional RootCoz bot credentials. Each OS lane
 #       submits its junit.xml (no AI) when both keys are present.
 #       keys: url (RootCoz server), api_key (mta-bot Bearer token)
+#   - registry-pull-secrets: docker config (key .dockerconfigjson) that can pull
+#       registry.stage.redhat.io. Required for the Darwin lane. Linux RHEL AMIs
+#       already authenticate; the macOS Podman machine does not. Optional mount
+#       so a missing secret does not block Linux/Windows.
 #
 # No MISC_DOWNSTREAM_URL param for v1 (stage/GA artifacts are pre-published).
 #
@@ -327,6 +331,8 @@ spec:
       runAfter:
         - prepare-workspace
       # mac2-m1ultra.metal dedicated-host boot can take a long time before SSH is up.
+      # Stage image pulls use secret registry-pull-secrets. The RHEL lane does not
+      # need it; the macOS Podman machine has no registry credentials of its own.
       timeout: "3h"
       params:
         - name: targetOs
