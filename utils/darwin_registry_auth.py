@@ -33,8 +33,14 @@ if [ -n "${runtime}" ]; then
   podman machine ssh podman-machine-default "mkdir -p '${runtime}/containers' && cp ~/.config/containers/auth.json '${runtime}/containers/auth.json' && chmod 600 '${runtime}/containers/auth.json'"
 fi
 profile="${HOME}/.bash_profile"
+# Login bash reads the first of .bash_profile, .bash_login, .profile.
+# A new .bash_profile must keep PATH from .profile, or later bash -lc
+# commands see /usr/bin/pip3 instead of the pip a manual session uses.
+if [ ! -f "$profile" ]; then
+  printf '%s\n' '[ -f "$HOME/.profile" ] && . "$HOME/.profile"' > "$profile"
+fi
 line='export REGISTRY_AUTH_FILE="${HOME}/.config/containers/auth.json"'
-if [ ! -f "$profile" ] || ! grep -q 'REGISTRY_AUTH_FILE=' "$profile"; then
+if ! grep -q 'REGISTRY_AUTH_FILE=' "$profile"; then
   printf '\n%s\n' "$line" >> "$profile"
 fi
 """

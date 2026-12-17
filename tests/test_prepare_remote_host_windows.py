@@ -29,10 +29,12 @@ class PrepareRemoteHostWindowsTests(unittest.TestCase):
             "kantra-cli-tests",
             "darwin",
         )
+        self.assertIn("bash -ic ", cmds[2])
         self.assertIn(
             "pip3 install --break-system-packages -r requirements.txt",
             cmds[2],
         )
+        self.assertNotIn("bash -lc", cmds[2])
 
     def test_windows_commands_avoid_unix_rm_and_pip3(self):
         cmds = prepare_testing_repo_commands(

@@ -96,6 +96,7 @@ class DarwinRegistryAuthTests(unittest.TestCase):
         script_text = script.decode("utf-8")
         self.assertIn("podman machine ssh", script_text)
         self.assertIn("REGISTRY_AUTH_FILE", script_text)
+        self.assertIn('. "$HOME/.profile"', script_text)
         self.assertNotIn(PASSWORD, script_text)
         joined = "\n".join(commands)
         self.assertNotIn(PASSWORD, joined)
