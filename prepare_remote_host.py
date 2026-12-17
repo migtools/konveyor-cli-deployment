@@ -25,10 +25,16 @@ def prepare_testing_repo_commands(repo, repo_folder_name, host_os=""):
             f"git clone --recurse-submodules {repo}",
             f"cd /d {repo_folder_name} && python -m pip install -r requirements.txt",
         ]
+    # macOS marks its Python as externally managed (PEP 668). Without this flag
+    # pip refuses to install kantra-cli-tests and pytest never starts.
+    # Linux RHEL pip is older and does not accept the flag.
+    pip_install = "pip3 install -r requirements.txt"
+    if (host_os or "").strip().lower() == "darwin":
+        pip_install = "pip3 install --break-system-packages -r requirements.txt"
     return [
         f"rm -rf {repo_folder_name}",
         f"git clone --recurse-submodules {repo} ",
-        f"cd {repo_folder_name}; pip3 install -r requirements.txt",
+        f"cd {repo_folder_name}; {pip_install}",
     ]
 
 
