@@ -84,6 +84,13 @@ spec:
           - key: ssh-privatekey
             path: aws-vm-login-key.pem
             mode: 0400
+    # Same secret the operator ITS uses for registry.stage.redhat.io.
+    # Optional so Linux/Windows still start if it is absent. The Darwin lane
+    # refuses to boot a Mac host unless this file is mounted.
+    - name: stage-pull-secret
+      secret:
+        secretName: registry-pull-secrets
+        optional: true
 
   steps:
     - name: run-e2e
@@ -95,6 +102,9 @@ spec:
           mountPath: /workspace
         - name: aws-vm-ssh-key
           mountPath: /secrets
+          readOnly: true
+        - name: stage-pull-secret
+          mountPath: /stage-pull-secret
           readOnly: true
       env:
         - name: AWS_ACCESS_KEY_ID

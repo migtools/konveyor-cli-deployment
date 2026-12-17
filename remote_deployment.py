@@ -5,6 +5,7 @@ import config
 from utils.fbc_cli_extract import extract_cli_zip
 from utils.images import remove_old_images, generate_images_list, pull_tag_images, pull_stage_ga_images, \
     generate_konflux_images_list, pull_images_by_list, load_image_list, find_cli_image
+from utils.darwin_registry_auth import maybe_install_darwin_registry_auth
 from utils.utils import connect_ssh, read_file, get_target_dependency_path, ensure_podman_running, \
     pull_stage_ga_dependency_file, normalise_url, get_latest_upstream_dependency, download_file, \
     run_command, log_stage
@@ -89,6 +90,8 @@ def run_remote_deployment(data):
 
     try:
         ensure_podman_running(client=client)
+        # After the machine is up, so `podman machine ssh` can receive auth.
+        maybe_install_darwin_registry_auth(host_os, client)
         if build == "fbc":
             _deploy_from_fbc(
                 version, image_output_file, arg_dependency_file, host_os, host_platform,

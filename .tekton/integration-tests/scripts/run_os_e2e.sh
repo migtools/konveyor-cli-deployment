@@ -54,6 +54,14 @@ cleanup() {
 }
 trap cleanup EXIT
 
+# Linux RHEL AMIs can pull registry.stage.redhat.io. The macOS Podman machine
+# cannot until registry-pull-secrets is installed. Check before allocating a host.
+if [[ "$TARGET_OS" == "darwin" ]]; then
+  # shellcheck source=darwin_registry_auth.sh
+  source "$SCRIPT_DIR/darwin_registry_auth.sh"
+  require_darwin_stage_registry_auth
+fi
+
 mkdir -p "$RESULT_DIR/reports" "$RESULT_DIR/ec2"
 echo "Calling provision_ec2.sh for TARGET_OS=${TARGET_OS}..."
 RESULT_DIR="$RESULT_DIR/ec2" AWS_REGION="$AWS_REGION" AMI_ID="$AMI_ID" INSTANCE_TYPE="$INSTANCE_TYPE" \
