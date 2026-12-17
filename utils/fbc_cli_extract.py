@@ -86,8 +86,11 @@ def _zip_size(zip_path: str, client, windows: bool):
             return None
         return os.path.getsize(zip_path)
     if windows:
+        # One physical line. This string is later passed to cmd.exe /c, which
+        # runs only the first line and exits 0, so a newline makes a real zip
+        # look missing.
         ps = (
-            f"$p = '{zip_path}'\n"
+            f"$p = '{zip_path}'; "
             "if (Test-Path -LiteralPath $p -PathType Leaf) { "
             "Write-Output ('exists ' + (Get-Item -LiteralPath $p).Length) "
             "} else { Write-Output 'missing' }"

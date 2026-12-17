@@ -58,6 +58,12 @@ class WindowsSshRunCommandTests(unittest.TestCase):
         script = base64.b64decode(wrapped.split("EncodedCommand ", 1)[1]).decode("utf-16le")
         self.assertIn(cmd, script)
 
+    def test_windows_remote_command_rejects_newlines(self):
+        # cmd.exe /c runs only the first line and can exit 0, which hid a real zip.
+        with self.assertRaises(SystemExit) as caught:
+            _windows_remote_command('powershell -NoProfile -Command "Write-Output 1"\nWrite-Output 2')
+        self.assertIn("single line", str(caught.exception).lower())
+
 
 if __name__ == "__main__":
     unittest.main()

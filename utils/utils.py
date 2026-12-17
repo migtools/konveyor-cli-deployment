@@ -64,6 +64,14 @@ def _windows_remote_command(command):
     for the interactive user (e.g. Podman under Program Files) are "not recognized".
     Avoid bash -lc (not present on stock OpenSSH_for_Windows).
     """
+    # cmd.exe /c executes only the first line and can exit 0, so the rest
+    # never runs and the caller treats an empty result as success.
+    if "\n" in command or "\r" in command:
+        raise SystemExit(
+            "Windows remote command must be a single line "
+            "(cmd.exe /c drops every line after the first).\n"
+            f"Command: {command!r}"
+        )
     # PowerShell single-quoted here-string keeps the payload literal (no escaping hell).
     script = (
         "$mp = [Environment]::GetEnvironmentVariable('Path','Machine'); "
