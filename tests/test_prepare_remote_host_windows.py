@@ -23,6 +23,17 @@ class PrepareRemoteHostWindowsTests(unittest.TestCase):
         self.assertIn("pip3 install", cmds[2])
         self.assertIn("cd kantra-cli-tests;", cmds[2])
 
+    def test_darwin_pip_breaks_system_packages(self):
+        cmds = prepare_testing_repo_commands(
+            "https://github.com/konveyor/kantra-cli-tests",
+            "kantra-cli-tests",
+            "darwin",
+        )
+        self.assertIn(
+            "pip3 install --break-system-packages -r requirements.txt",
+            cmds[2],
+        )
+
     def test_windows_commands_avoid_unix_rm_and_pip3(self):
         cmds = prepare_testing_repo_commands(
             "https://github.com/konveyor/kantra-cli-tests",
