@@ -114,11 +114,15 @@ python3 ./install_cli.py \
 python3 ./prepare_remote_host.py --ip_address "$PUBLIC_IP" --os "$TARGET_OS"
 
 ART_EXCLUDES="$(TARGET_OS="$TARGET_OS" "$SCRIPT_DIR/art_pytest_excludes.sh")"
-echo "Running tests: ${TEST_COMMAND} ${ART_EXCLUDES}"
 # TEST_COMMAND is intentionally unquoted (pipeline-provided pytest argv).
 # ART_EXCLUDES is pre-quoted by art_pytest_excludes.sh (printf %q).
 # shellcheck disable=SC2086
+test_cmd="cd kantra-cli-tests && ${TEST_COMMAND} ${ART_EXCLUDES}"
+if [[ "$TARGET_OS" == "darwin" ]]; then
+  test_cmd="$(darwin_user_shell "$test_cmd")"
+fi
+echo "Running tests: ${test_cmd}"
 ssh "${SSH_OPTS[@]}" \
-  "${SSH_USER}@${PUBLIC_IP}" "cd kantra-cli-tests && ${TEST_COMMAND} ${ART_EXCLUDES}"
+  "${SSH_USER}@${PUBLIC_IP}" "$test_cmd"
 
 OUTCOME="PASSED"

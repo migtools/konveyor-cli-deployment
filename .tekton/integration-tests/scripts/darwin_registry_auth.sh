@@ -22,3 +22,10 @@ require_darwin_stage_registry_auth() {
   fi
   export STAGE_REGISTRY_AUTH_FILE="$auth"
 }
+
+# Run a command in interactive bash, the same shell as typing `bash` in an
+# SSH session. bash -lc does not read ~/.bashrc, so pip3 there is /usr/bin/pip3
+# and rejects --break-system-packages.
+darwin_user_shell() {
+  printf 'bash -ic %q' "$1"
+}

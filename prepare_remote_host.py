@@ -2,6 +2,7 @@
 import argparse
 import json
 import os
+import shlex
 
 from config import set_config
 from utils.utils import connect_ssh, run_command, get_repo_folder_name, get_home_dir, write_env_file, log_stage
@@ -25,16 +26,20 @@ def prepare_testing_repo_commands(repo, repo_folder_name, host_os=""):
             f"git clone --recurse-submodules {repo}",
             f"cd /d {repo_folder_name} && python -m pip install -r requirements.txt",
         ]
-    # macOS marks its Python as externally managed (PEP 668). Without this flag
-    # pip refuses to install kantra-cli-tests and pytest never starts.
-    # Linux RHEL pip is older and does not accept the flag.
-    pip_install = "pip3 install -r requirements.txt"
+    # Linux: RHEL pip does not accept --break-system-packages.
+    pip_cmd = f"cd {repo_folder_name}; pip3 install -r requirements.txt"
     if (host_os or "").strip().lower() == "darwin":
-        pip_install = "pip3 install --break-system-packages -r requirements.txt"
+        # Deploy commands run under bash -lc, which does not read ~/.bashrc.
+        # A manual session starts interactive bash, which does, and that pip3
+        # accepts --break-system-packages. /usr/bin/pip3 rejects the flag.
+        pip_cmd = "bash -ic " + shlex.quote(
+            f"cd {repo_folder_name} && command -v pip3 && pip3 --version && "
+            "pip3 install --break-system-packages -r requirements.txt"
+        )
     return [
         f"rm -rf {repo_folder_name}",
         f"git clone --recurse-submodules {repo} ",
-        f"cd {repo_folder_name}; {pip_install}",
+        pip_cmd,
     ]
 
 

@@ -70,4 +70,13 @@ if "mountPath: /stage-pull-secret" not in text:
     sys.exit(1)
 PY
 
+# pytest must use interactive bash, the same shell as typing `bash` in an SSH
+# session. bash -lc does not read ~/.bashrc, so pip3 is /usr/bin/pip3 and
+# rejects --break-system-packages.
+grep -q 'darwin_user_shell' "$RUN_OS" \
+  || fail "Darwin pytest must run via darwin_user_shell"
+wrapped="$(darwin_user_shell 'cd kantra-cli-tests && pip3 install --break-system-packages -r requirements.txt')"
+[[ "$wrapped" == bash\ -ic\ * ]] || fail "darwin_user_shell must use interactive bash, got: $wrapped"
+[[ "$wrapped" == *--break-system-packages* ]] || fail "wrapper dropped the pip flag: $wrapped"
+
 echo "OK"
