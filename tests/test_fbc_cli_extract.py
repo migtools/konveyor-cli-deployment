@@ -162,6 +162,36 @@ class WindowsZipMustExistTests(unittest.TestCase):
         )
         self.assertNotIn("Compress-Archive", tar_cmds[0])
 
+    def test_windows_zip_size_check_is_one_command_line(self):
+        # cmd.exe /c executes only the first line and exits 0. A newline in the
+        # size check made a 730MB zip look missing.
+        client = _FakeClient("SSH-2.0-OpenSSH_for_Windows_8.1")
+        commands = []
+
+        def fake_run(command, fail_on_failure=True, client=None):
+            commands.append(command)
+            if command.startswith("podman create"):
+                return "container123\n", ""
+            if "Test-Path" in command:
+                return "exists 4096\n", ""
+            return "", ""
+
+        with patch("utils.fbc_cli_extract.run_command", side_effect=fake_run):
+            extract_cli_zip(
+                cli_image="registry.example/mta-cli@sha256:abc",
+                version="8.3.5",
+                platform="windows",
+                arch="amd64",
+                output_dir="C:/Users/Administrator/AppData/Local/Temp/mta-fbc-cli-windows-amd64",
+                client=client,
+            )
+
+        size_cmds = [command for command in commands if "Test-Path" in command]
+        self.assertEqual(len(size_cmds), 1)
+        self.assertNotIn("\n", size_cmds[0])
+        self.assertNotIn("\r", size_cmds[0])
+        self.assertIn("mta-8.3.5-cli-windows-amd64.zip", size_cmds[0])
+
 
 if __name__ == "__main__":
     unittest.main()
