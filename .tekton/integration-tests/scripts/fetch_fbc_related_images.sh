@@ -8,6 +8,8 @@ OUT="${2:?output related-images.json path required}"
 
 TOOL_DIR="${TOOL_DIR:-/tmp/mta-cli-e2e-tools}"
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+# Snapshot points at private art-images; oras reads the public art-fbc mirror.
+IMAGE="$("$SCRIPT_DIR/rewrite_art_fbc_image.sh" "$IMAGE")"
 "$SCRIPT_DIR/install_oras.sh"
 export PATH="${TOOL_DIR}:${PATH}"
 if ! command -v python3 >/dev/null 2>&1; then

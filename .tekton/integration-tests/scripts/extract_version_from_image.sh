@@ -10,6 +10,9 @@
 set -euo pipefail
 
 IMAGE="${1:?image ref required}"
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+# Snapshot points at private art-images; oras/skopeo read the public art-fbc mirror.
+IMAGE="$("$SCRIPT_DIR/rewrite_art_fbc_image.sh" "$IMAGE")"
 
 parse_from_string() {
   local s="$1"
@@ -48,7 +51,6 @@ fi
 
 # ubi9/python images run as non-root; never write to /usr/local/bin.
 TOOL_DIR="${TOOL_DIR:-/tmp/mta-cli-e2e-tools}"
-SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 export PATH="${TOOL_DIR}:${PATH}"
 
 ensure_oras() {

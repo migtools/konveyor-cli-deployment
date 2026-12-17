@@ -12,12 +12,22 @@ test -x "$SCRIPTS/art_pytest_excludes.sh"
 test -x "$SCRIPTS/aggregate_results.sh"
 test -x "$SCRIPTS/verify_results.sh"
 test -x "$SCRIPTS/fetch_fbc_related_images.sh"
+test -x "$SCRIPTS/rewrite_art_fbc_image.sh"
 test -x "$SCRIPTS/install_oras.sh"
 test -x "$SCRIPTS/extract_fbc_cli_zip.sh"
 # Syntax check only (no AWS calls)
 bash -n "$SCRIPTS/provision_ec2.sh"
 bash -n "$SCRIPTS/fetch_fbc_related_images.sh"
+bash -n "$SCRIPTS/rewrite_art_fbc_image.sh"
+private='quay.io/redhat-user-workloads/ocp-art-tenant/art-images@sha256:abc'
+public='quay.io/redhat-user-workloads/ocp-art-tenant/art-fbc@sha256:abc'
+got="$("$SCRIPTS/rewrite_art_fbc_image.sh" "$private")"
+[[ "$got" == "$public" ]] || { echo "expected art-fbc rewrite, got $got" >&2; exit 1; }
+got="$("$SCRIPTS/rewrite_art_fbc_image.sh" "$public")"
+[[ "$got" == "$public" ]] || { echo "art-fbc ref must be unchanged, got $got" >&2; exit 1; }
 bash -n "$SCRIPTS/install_oras.sh"
+grep -q 'rewrite_art_fbc_image.sh' "$SCRIPTS/fetch_fbc_related_images.sh"
+grep -q 'rewrite_art_fbc_image.sh' "$SCRIPTS/extract_version_from_image.sh"
 grep -q 'install_oras.sh' "$SCRIPTS/fetch_fbc_related_images.sh"
 grep -q 'install_oras.sh' "$SCRIPTS/extract_version_from_image.sh"
 grep -q 'no Mac dedicated host available' "$SCRIPTS/provision_ec2.sh"
